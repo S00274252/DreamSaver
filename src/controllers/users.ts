@@ -1,17 +1,10 @@
 import { Request, Response } from 'express';
-import { z } from 'zod';
 import { UserService } from '../services/users';
-import { FinanceService } from '../services/finance';
 import { handleError } from '../utils/errors';
 import { getParam } from '../utils/params';
+import { assertSelf } from '../utils/ownership';
 
 const userService = new UserService();
-const financeService = new FinanceService();
-
-const predictionQuerySchema = z.object({
-  date: z.coerce.date(),
-  monthlyDeposit: z.coerce.number().min(0).optional(),
-});
 
 export class UserController {
    /**
@@ -66,6 +59,7 @@ export class UserController {
    */
   getUserById = async (req: Request, res: Response): Promise<void> => {
     try {
+      assertSelf(req, getParam(req, 'id'));
       const user = await userService.getUserById(getParam(req, 'id'));
       if (!user) {
         res.status(404).json({ message: 'User not found' });
@@ -146,6 +140,7 @@ export class UserController {
    */
   updateUser = async (req: Request, res: Response): Promise<void> => {
     try {
+      assertSelf(req, getParam(req, 'id'));
       const user = await userService.updateUser(getParam(req, 'id'), req.body);
       if (!user) {
         res.status(404).json({ message: 'User not found' });
@@ -178,6 +173,7 @@ export class UserController {
    */
   deleteUser = async (req: Request, res: Response): Promise<void> => {
     try {
+      assertSelf(req, getParam(req, 'id'));
       const user = await userService.deleteUser(getParam(req, 'id'));
       if (!user) {
         res.status(404).json({ message: 'User not found' });

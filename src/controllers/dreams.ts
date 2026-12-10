@@ -4,7 +4,8 @@ import { DreamService } from '../services/dreams';
 import { FinanceService } from '../services/finance';
 import { UserService } from '../services/users';
 import { handleError } from '../utils/errors';
-import { getParam, getUserIdQuery } from '../utils/params';
+import { getParam, resolveUserId } from '../utils/params';
+import { assertOwner, assertSelf } from '../utils/ownership';
 
 const dreamService = new DreamService();
 const financeService = new FinanceService();
@@ -42,7 +43,7 @@ export class DreamController {
 
   getDreams = async (req: Request, res: Response): Promise<void> => {
     try {
-      res.status(200).json(await dreamService.getAllDreams(getUserIdQuery(req)));
+      res.status(200).json(await dreamService.getAllDreams(resolveUserId(req)));
     } catch (error) {
       handleError(res, error, 'Error fetching dreams');
     }
@@ -79,6 +80,7 @@ export class DreamController {
         res.status(404).json({ message: 'Dream not found' });
         return;
       }
+      assertOwner(req, dream);
       res.status(200).json(dream);
     } catch (error) {
       handleError(res, error, 'Error fetching dream');
@@ -132,7 +134,7 @@ export class DreamController {
         res.status(404).json({ message: 'Dream not found' });
         return;
       }
-
+      assertOwner(req, dream);
       const estimate = await financeService.getDreamEstimate(
         String(dream.userId),
         dream.targetAmount,
@@ -174,6 +176,7 @@ export class DreamController {
   
   createDream = async (req: Request, res: Response): Promise<void> => {
     try {
+      assertSelf(req, req.body.userId);
       if (!(await userService.userExists(req.body.userId))) {
         res.status(404).json({ message: 'User not found' });
         return;
@@ -216,6 +219,7 @@ export class DreamController {
 
   updateDream = async (req: Request, res: Response): Promise<void> => {
     try {
+      assertOwner(req, await dreamService.getDreamById(getParam(req, 'id')));
       const dream = await dreamService.updateDream(getParam(req, 'id'), req.body);
       if (!dream) {
         res.status(404).json({ message: 'Dream not found' });
@@ -249,6 +253,7 @@ export class DreamController {
 
   deleteDream = async (req: Request, res: Response): Promise<void> => {
     try {
+      assertOwner(req, await dreamService.getDreamById(getParam(req, 'id')));
       const dream = await dreamService.deleteDream(getParam(req, 'id'));
       if (!dream) {
         res.status(404).json({ message: 'Dream not found' });

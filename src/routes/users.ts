@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { UserController } from '../controllers/users';
 import { validate } from '../middleware/validate.middleware';
-import { createUserZSchema, updateUserZSchema } from '../models/users';
+import { updateUserZSchema } from '../models/users';
 import { idParamsZSchema } from '../models/common';
 
 const router = Router();

@@ -3,7 +3,8 @@ import { FundService } from '../services/funds';
 import { UserService } from '../services/users';
 import { createFundZSchema } from '../models/funds';
 import { handleError } from '../utils/errors';
-import { getParam, getUserIdQuery } from '../utils/params';
+import { getParam, resolveUserId } from '../utils/params';
+import { assertOwner, assertSelf } from '../utils/ownership';
 
 const fundService = new FundService();
 const userService = new UserService();
@@ -34,7 +35,7 @@ export class FundController {
    */
   getFunds = async (req: Request, res: Response): Promise<void> => {
     try {
-      res.status(200).json(await fundService.getAllFunds(getUserIdQuery(req)));
+      res.status(200).json(await fundService.getAllFunds(resolveUserId(req)));
     } catch (error) {
       handleError(res, error, 'Error fetching funds');
     }
@@ -70,6 +71,7 @@ export class FundController {
         res.status(404).json({ message: 'Fund not found' });
         return;
       }
+      assertOwner(req, fund);
       res.status(200).json(fund);
     } catch (error) {
       handleError(res, error, 'Error fetching fund');
@@ -105,6 +107,7 @@ export class FundController {
    */
   createFund = async (req: Request, res: Response): Promise<void> => {
     try {
+      assertSelf(req, req.body.userId);
       if (!(await userService.userExists(req.body.userId))) {
         res.status(404).json({ message: 'User not found' });
         return;
@@ -152,7 +155,7 @@ export class FundController {
         res.status(404).json({ message: 'Fund not found' });
         return;
       }
-
+      assertOwner(req, existing);
        const merged = createFundZSchema.safeParse({
         ...existing,
         userId: String(existing.userId),
@@ -190,6 +193,7 @@ export class FundController {
    */
   deleteFund = async (req: Request, res: Response): Promise<void> => {
     try {
+      assertOwner(req, await fundService.getFundById(getParam(req, 'id')));
       const fund = await fundService.deleteFund(getParam(req, 'id'));
       if (!fund) {
         res.status(404).json({ message: 'Fund not found' });

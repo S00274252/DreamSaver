@@ -1,72 +1,57 @@
-@endpoint = http://localhost:3000/api/v1
+@host = http://localhost:3000/api/v1
 
-### Create a user
-# @name postUser
-POST {{endpoint}}/users HTTP/1.1
-content-type: application/json
+### 1. Register (201). Run again for 409 duplicate email
+POST {{host}}/auth/register
+Content-Type: application/json
 
-{ "name": "Roman", "email": "roman@example.com", "password": "supersecret123" }
+{ "name": "Alice", "email": "alice@dreamsaver.test", "password": "Password123!" }
 
-###
-@userId = {{postUser.response.body._id}}
+### 2. Login as Roman, token is captured below
+# @name loginRoman
+POST {{host}}/auth/login
+Content-Type: application/json
 
-### Add a monthly deposit
-POST {{endpoint}}/deposits HTTP/1.1
-content-type: application/json
-
-{ "userId": "{{userId}}", "amount": 250, "date": "2026-01-31", "note": "January savings" }
-
-### Add a static fund (no interest)
-POST {{endpoint}}/funds HTTP/1.1
-content-type: application/json
-
-{ "userId": "{{userId}}", "name": "Emergency savings", "type": "static", "amount": 1000 }
-
-### Add an interest-bearing fund
-POST {{endpoint}}/funds HTTP/1.1
-content-type: application/json
-
-{ "userId": "{{userId}}", "name": "Fixed 12-month account", "type": "interest", "amount": 5000, "interestRate": 3.5, "startDate": "2026-01-01", "durationMonths": 12 }
-
-### Create a dream
-# @name postDream
-POST {{endpoint}}/dreams HTTP/1.1
-content-type: application/json
-
-{ "userId": "{{userId}}", "title": "New car", "targetAmount": 15000 }
+{ "email": "roman@dreamsaver.test", "password": "Password123!" }
 
 ###
-@dreamId = {{postDream.response.body._id}}
+@roman = {{loginRoman.response.body.token}}
 
-### Total balance
-GET {{endpoint}}/users/{{userId}}/balance HTTP/1.1
+### 3. Login as Borys
+# @name loginBorys
+POST {{host}}/auth/login
+Content-Type: application/json
 
-### Predicted balance on a future date
-GET {{endpoint}}/users/{{userId}}/prediction?date=2027-12-31 HTTP/1.1
-
-### Predicted balance with a custom monthly deposit
-GET {{endpoint}}/users/{{userId}}/prediction?date=2027-12-31&monthlyDeposit=400 HTTP/1.1
-
-### When will the dream come true?
-GET {{endpoint}}/dreams/{{dreamId}}/estimate HTTP/1.1
-
-### Edit a dream
-PUT {{endpoint}}/dreams/{{dreamId}} HTTP/1.1
-content-type: application/json
-
-{ "targetAmount": 12000 }
-
-### List everything for the user
-GET {{endpoint}}/deposits?userId={{userId}} HTTP/1.1
+{ "email": "borys@dreamsaver.test", "password": "Password123!" }
 
 ###
-GET {{endpoint}}/funds?userId={{userId}} HTTP/1.1
+@borys = {{loginBorys.response.body.token}}
+
+### 4. No token -> 401
+GET {{host}}/deposits
+
+### 5. Valid token -> 200 (only Roman's deposits)
+# @name romanDeposits
+GET {{host}}/deposits
+Authorization: Bearer {{roman}}
 
 ###
-GET {{endpoint}}/dreams?userId={{userId}} HTTP/1.1
+@depositId = {{romanDeposits.response.body.$[0]._id}}
 
-### Invalid id -> 400
-GET {{endpoint}}/users/sillyID HTTP/1.1
+### 6. Borys reads Roman's deposit -> 403
+GET {{host}}/deposits/{{depositId}}
+Authorization: Bearer {{borys}}
 
-### Delete the user (and all their data)
-DELETE {{endpoint}}/users/{{userId}} HTTP/1.1
+### 7. Wrong password -> 401
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{ "email": "roman@dreamsaver.test", "password": "wrong" }
+
+### 8. Refresh (uses the cookie from login, rotates it) -> 200
+POST {{host}}/auth/refresh
+
+### 9. Logout -> 204, then refresh -> 401
+POST {{host}}/auth/logout
+
+###
+POST {{host}}/auth/refresh
