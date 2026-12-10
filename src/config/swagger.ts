@@ -22,7 +22,9 @@ const options: swaggerJSDoc.Options = {
             { name: 'Dreams' },
             { name: 'Balance' },
         ],
+        security: [{ BearerAuth: [] }],
         components: {
+            securitySchemes: { BearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
             parameters: {
                 IdParam: {
                     in: 'path',

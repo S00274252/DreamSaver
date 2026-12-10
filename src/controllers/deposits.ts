@@ -2,7 +2,8 @@ import { Request, Response } from 'express';
 import { DepositService } from '../services/deposits';
 import { UserService } from '../services/users';
 import { handleError } from '../utils/errors';
-import { getParam, getUserIdQuery } from '../utils/params';
+import { getParam, resolveUserId } from '../utils/params';
+import { assertOwner, assertSelf } from '../utils/ownership';
 
 const depositService = new DepositService();
 const userService = new UserService();
@@ -35,7 +36,7 @@ export class DepositController {
 
   getDeposits = async (req: Request, res: Response): Promise<void> => {
     try {
-      res.status(200).json(await depositService.getAllDeposits(getUserIdQuery(req)));
+      res.status(200).json(await depositService.getAllDeposits(resolveUserId(req)));
     } catch (error) {
       handleError(res, error, 'Error fetching deposits');
     }
@@ -70,8 +71,10 @@ export class DepositController {
       const deposit = await depositService.getDepositById(getParam(req, 'id'));
       if (!deposit) {
         res.status(404).json({ message: 'Deposit not found' });
+
         return;
       }
+      assertOwner(req, deposit);
       res.status(200).json(deposit);
     } catch (error) {
       handleError(res, error, 'Error fetching deposit');
@@ -108,6 +111,7 @@ export class DepositController {
 
   createDeposit = async (req: Request, res: Response): Promise<void> => {
     try {
+      assertSelf(req, req.body.userId);
       if (!(await userService.userExists(req.body.userId))) {
         res.status(404).json({ message: 'User not found' });
         return;
@@ -150,6 +154,7 @@ export class DepositController {
 
   updateDeposit = async (req: Request, res: Response): Promise<void> => {
     try {
+      assertOwner(req, await depositService.getDepositById(getParam(req, 'id')));
       const deposit = await depositService.updateDeposit(getParam(req, 'id'), req.body);
       if (!deposit) {
         res.status(404).json({ message: 'Deposit not found' });
@@ -183,6 +188,7 @@ export class DepositController {
 
   deleteDeposit = async (req: Request, res: Response): Promise<void> => {
     try {
+      assertOwner(req, await depositService.getDepositById(getParam(req, 'id')));
       const deposit = await depositService.deleteDeposit(getParam(req, 'id'));
       if (!deposit) {
         res.status(404).json({ message: 'Deposit not found' });

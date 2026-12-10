@@ -3,6 +3,7 @@ import { FinanceService } from '../services/finance';
 import { UserService } from '../services/users';
 import { BalanceQuery, PredictionQuery } from '../models/finance';
 import { handleError } from '../utils/errors';
+import { assertSelf } from '../utils/ownership';
 
 const financeService = new FinanceService();
 const userService = new UserService();
@@ -52,9 +53,10 @@ export class FinanceController {
    *       500:
    *         description: Internal server error
    */
-  getBalance = async (_req: Request, res: Response): Promise<void> => {
+  getBalance = async (req: Request, res: Response): Promise<void> => {
     try {
       const { userId } = res.locals.query as BalanceQuery;
+      assertSelf(req, userId);
       if (!(await userService.userExists(userId))) {
         res.status(404).json({ message: 'User not found' });
         return;
@@ -124,9 +126,10 @@ export class FinanceController {
    *         description: Internal server error
    */
 
-  getPrediction = async (_req: Request, res: Response): Promise<void> => {
+  getPrediction = async (req: Request, res: Response): Promise<void> => {
     try {
       const { userId, date, monthlyDeposit } = res.locals.query as PredictionQuery;
+      assertSelf(req, userId);
       if (!(await userService.userExists(userId))) {
         res.status(404).json({ message: 'User not found' });
         return;
