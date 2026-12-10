@@ -17,6 +17,26 @@ const authService = new AuthService();
 
 /**
  * @openapi
+ * /auth/register:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Create an account
+ *     security: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [name, email, password]
+ *             properties:
+ *               name: { type: string, example: Roman }
+ *               email: { type: string, example: roman@example.com }
+ *               password: { type: string, example: supersecret123 }
+ *     responses:
+ *       201: { description: User created }
+ *       400: { description: Invalid data }
+ *       409: { description: Email already in use }
  * /auth/login:
  *   post:
  *     tags: [Auth]
@@ -35,10 +55,28 @@ const authService = new AuthService();
  *     responses:
  *       200: { description: "Access token: { token }" }
  *       401: { description: Invalid email or password }
- * /auth/register: ...same pattern, security: [], 201/400/409
- * /auth/refresh:  ...security: [], 200/401
- * /auth/logout:   ...security: [], 204
- * /auth/me:       ...no security override, 200/401
+ * /auth/refresh:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Exchange the refresh cookie for a new access token (the refresh token is rotated)
+ *     security: []
+ *     responses:
+ *       200: { description: "New access token: { token }" }
+ *       401: { description: Missing, invalid or expired refresh token }
+ * /auth/logout:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Delete the refresh token and clear the cookie
+ *     security: []
+ *     responses:
+ *       204: { description: Logged out }
+ * /auth/me:
+ *   get:
+ *     tags: [Auth]
+ *     summary: The logged-in user
+ *     responses:
+ *       200: { description: The user }
+ *       401: { description: Missing or invalid token }
  */
 
 export class AuthController {
